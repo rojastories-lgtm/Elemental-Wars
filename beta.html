@@ -11229,6 +11229,33 @@ function pickMyHero(title, keys){
     else if(!need && y) y.remove(); };
   new MutationObserver(fix).observe(document.body,{childList:true,subtree:true});
 })();
+
+/* ---------- v0.67: banner, Play menu and the extra buttons joined into one panel ---------- */
+(function(){
+  const st=document.createElement('style'); st.textContent=`
+  .lhero:has(.lhero67){ display:none !important; }
+  .lcard.play67card{ background:none !important; border:0 !important; box-shadow:none !important; padding:0 !important; margin-top:10px !important; }
+  .lcard.play67card::before, .lcard.play67card::after{ display:none !important; }
+  .play67{ max-width:820px !important; padding:0 0 12px !important; border:4px solid #1a1030 !important; border-radius:18px !important; box-shadow:7px 7px 0 #1a1030; }
+  .play67 .ban67{ display:block; width:100%; height:auto; border-bottom:4px solid #1a1030; }
+  .play67 .play67head{ margin:-14px auto 2px !important; width:min(66%,400px) !important;
+    -webkit-mask-image:linear-gradient(90deg,transparent,#000 7%,#000 93%,transparent), linear-gradient(180deg,#000 82%,transparent);
+    -webkit-mask-composite:source-in; mask-image:linear-gradient(90deg,transparent,#000 7%,#000 93%,transparent), linear-gradient(180deg,#000 82%,transparent); mask-composite:intersect; }
+  .play67 .modetiles{ padding:0 12px; }
+  .foot67{ display:flex; flex-wrap:wrap; justify-content:center; gap:8px; margin:12px 12px 0; padding-top:12px; border-top:2px dashed rgba(255,210,61,.35); }
+  .foot67 .btn{ flex:1 1 30%; min-width:0; justify-content:center; font-size:.95rem; padding:6px 10px; min-height:40px; }
+  .play67 .foot67 .btn[data-act=resumelocal]{ flex:1 1 100% !important; width:100%; font-size:1.05rem; }
+  .howrow2:not(:has(.btn)){ display:none !important; }
+  @media (max-width:600px){ .foot67 .btn{ flex:1 1 45%; font-size:.85rem; } .play67 .play67head{ margin-top:-8px !important; } }
+  `; document.head.appendChild(st);
+  const fix=()=>{ const p=document.querySelector('.play67'); if(!p) return;
+    if(!p.querySelector('.ban67')) p.insertAdjacentHTML('afterbegin',`<img class="ban67" src="${BANNER67}" alt="Elemental Wars">`);
+    let f=p.querySelector('.foot67'); if(!f){ f=document.createElement('div'); f.className='foot67'; p.appendChild(f); }
+    const r=document.querySelector('.lcard [data-act=resumelocal]'); if(r && !f.contains(r)) f.prepend(r);
+    document.querySelectorAll('.howrow2 .btn, .howrow2 [data-act]').forEach(b=>{ if(!f.contains(b)) f.appendChild(b); });
+    if(!f.children.length) f.remove(); };
+  new MutationObserver(fix).observe(document.body,{childList:true,subtree:true}); fix();
+})();
 /* ---------- version ---------- */
 VERSION_HISTORY.unshift({v:'0.41', date:'October 2026', notes:[
   'After a normal fight you can take a card OR 1 of every resource.',
@@ -11474,7 +11501,7 @@ VERSION_HISTORY.unshift({v:'0.67', date:'October 2026', notes:[
     'Hero select now shows each hero\'s name: Vaelen, the Current Bound; Lady Eira, Queen of the Sunken Tropics; Umbra, the Devouring Abyss; Castus, the Obsidian Guardian; Hadrik, the Unbroken Forge; Tobias Vane, the Last Second.',
     'Story intro: new paintings for the ruined world and for Vaelen\'s transformation from line mechanic to Electro Hero. The ruined-world scene is now animated. New squirrel paintings for the second scene.',
     'New board-game style art for Vaelen, Hadrik, Umbra, Tobias, Lady Eira and Castus (their old animations are retired).',
-    'Main menu is just the Play panel now: creating, joining and your online games moved into the Duel Online button. The menus got comic dots and action lines.',
+    'Main menu is one panel: the title banner, the Play menu, then Continue, Check heroes, How to play and Watch the intro along the bottom. Creating, joining and your online games moved into the Duel Online button. The menus got comic dots and action lines.',
     'Main menu: new Elemental Wars title banner, and the menu now opens straight on Play. You pick your hero (with the big portraits) after choosing a mode that needs one.',
     'New menu art: simple banner rows for the Play buttons (Pass & play, Vs the computer, Dungeon, Duel online) and the dungeon menu (Solo, Co-op, Crystal Forge, Achievements, Hero mastery, Bestiary).',
     'Phones: the new layout now stacks into one scrolling column (it used to lock the screen). Enemy art is framed higher so faces are not cut off.',
