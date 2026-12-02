@@ -11166,6 +11166,69 @@ function pickMyHero(title, keys){
   const _cm=coopMenu; coopMenu=async function(){ lock=true; try{ return await _cm.apply(this,arguments); } finally{ lock=false; } };
   if(!S) { try{ renderLobby(); }catch(e){} }
 })();
+
+/* ---------- v0.67: online create/join/game lists live behind the Duel Online button; comic dots + action lines on the menus ---------- */
+(function(){
+  const st=document.createElement('style'); st.textContent=`
+  .lcard.play67card > :not(.play67):not(.ym67){ display:none !important; }
+  .lcard.play67card{ padding-top:10px !important; }
+  .ym67{ display:block; width:100%; max-width:760px; margin:8px auto 0; }
+  .lcard.cont67 > :not(h2):not(.lrow){ display:none !important; }
+  .lcard.cont67 > h2{ display:none; }
+  .lcard.cont67:not(:has([data-act=resumelocal])){ display:none !important; }
+  .play67, .mopts:has(img.p67){ position:relative; isolation:isolate; overflow:hidden;
+    background:
+      radial-gradient(circle at 50% 38%, rgba(255,210,61,.20), transparent 55%),
+      radial-gradient(rgba(255,255,255,.24) 1.8px, transparent 2.2px) 0 0/12px 12px,
+      radial-gradient(rgba(190,120,255,.22) 3px, transparent 3.6px) 6px 6px/24px 24px,
+      repeating-conic-gradient(from 0deg at 50% 38%, rgba(255,255,255,.11) 0deg 4deg, transparent 4deg 13deg),
+      #1f052f !important; }
+  .play67::after, .mopts:has(img.p67)::after{ content:''; position:absolute; inset:0; z-index:-1; pointer-events:none;
+    background:radial-gradient(ellipse at center, transparent 55%, rgba(10,0,20,.75) 100%); }
+  .play67 > *, .mopts:has(img.p67) > *{ position:relative; z-index:1; }
+  .modetile:has(img.p67)::before, .mopt:has(img.p67)::before{ content:''; position:absolute; inset:0; z-index:2; pointer-events:none; opacity:0; transition:opacity .15s;
+    background:repeating-linear-gradient(115deg, rgba(255,255,255,.0) 0 14px, rgba(255,255,255,.35) 14px 17px); mix-blend-mode:screen; }
+  .modetile:has(img.p67), .mopt:has(img.p67){ position:relative; }
+  .modetile:has(img.p67):hover::before, .mopt:has(img.p67):hover::before{ opacity:1; animation:speed67 .5s linear infinite; }
+  @keyframes speed67{ from{ background-position:0 0; } to{ background-position:-34px 0; } }
+  .on67 .lrow{ display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin:8px 0; }
+  .on67 h4{ margin:12px 0 4px; font-family:var(--display); font-weight:400; font-size:1.2rem; letter-spacing:.03em; }
+  .on67 .glist{ max-height:30vh; overflow:auto; }
+  `; document.head.appendChild(st);
+  const nm=id=>(typeof names!=='undefined'&&names[id]&&names[id].name)||'Someone';
+  const hn=k=>(HEROES[k]||{}).name||k;
+  window.onlineMenu67=function(){
+    if(!(typeof db!=='undefined' && db && myId)){ toast('Online play needs the game opened from its web address.'); return; }
+    const mine=myGames.slice().sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
+    const open=openGames.filter(g=>!(g.players||[]).includes(myId));
+    const m=openModal(`<h3>🌐 Duel online</h3><div class="on67">
+      ${window.EW_FIREBASE?`<div class="lrow"><label for="on67name" class="mlbl">Your name</label><input id="on67name" class="namein" maxlength="24" value="${esc(window.EW_getName())}" placeholder="Your name"></div>`:''}
+      <div class="lrow"><button class="btn" data-o="create">⚔ Create a duel</button><span class="msub">then send your friend the code</span></div>
+      <div class="lrow"><input id="on67code" maxlength="6" placeholder="CODE" aria-label="Game code" style="max-width:140px"><button class="btn ghost" data-o="join">Join by code</button></div>
+      ${mine.length?`<h4>Your games</h4><div class="glist">${mine.map(g=>`<div class="gitem ${gameNeedsMe(g)?'needs':''}"><span class="gline">${gameHeroes(g)}<span><b>${esc(g.code)}</b> · ${gameStatusText(g,nm)}</span></span><span class="gbtns"><button class="btn sm ${gameNeedsMe(g)?'':'ghost'}" data-o="open" data-code="${esc(g.code)}">${gameNeedsMe(g)?'Play':'Open'}</button><button class="trash" data-o="del" data-code="${esc(g.code)}" title="Remove this game">🗑</button></span></div>`).join('')}</div>`:''}
+      <h4>Open games</h4><div class="glist">${open.map(g=>`<div class="gitem"><span><b>${esc(g.code)}</b> · ${g.coop?'🤝 co-op run · ':''}${esc(nm(g.players[0]))} as ${esc(hn(g.heroes[0]))}</span><span class="gbtns"><button class="btn sm" data-o="join" data-code="${esc(g.code)}">Join</button></span></div>`).join('')||'<span class="none">No open games right now.</span>'}</div>
+      <p class="msub">Games save after every move, so you can close the page and come back. For co-op online, pick Dungeon instead.</p>
+    </div><div class="mfoot"><button class="btn ghost" data-x>Close</button></div>`);
+    m.onclick=async e=>{ if(e.target.closest('[data-x]')){ hideModal(); return; }
+      const b=e.target.closest('[data-o]'); if(!b) return; const o=b.dataset.o;
+      const ni=m.querySelector('#on67name'); if(ni && window.EW_setName) EW_setName(ni.value);
+      if(o==='create'){ hideModal(); await createOnline(); }
+      else if(o==='join'){ const c=(b.dataset.code||(m.querySelector('#on67code').value||'')).trim().toUpperCase(); if(!c){ toast('Type the code your friend sent you.'); return; } hideModal(); lobbyMsg=''; await joinOnline(c); if(lobbyMsg) toast(lobbyMsg); }
+      else if(o==='open'){ hideModal(); openOnline(b.dataset.code); }
+      else if(o==='del'){ await deleteGame(b.dataset.code); hideModal(); setTimeout(onlineMenu67,300); }
+    };
+  };
+  // Duel Online tile opens the menu instead of creating straight away
+  document.addEventListener('click',e=>{ const t=e.target.closest('.modetile[data-act="create"]'); if(!t || t.closest('#modal')) return; e.stopPropagation(); e.preventDefault(); onlineMenu67(); }, true);
+  // a small "your move" strip under the menu when an online game is waiting on you
+  const fix=()=>{ document.querySelectorAll('.lcard').forEach(c=>{ const h=c.querySelector('h2'); if(h&&h.textContent.trim()==='Continue') c.classList.add('cont67'); });
+    const card=document.querySelector('.lcard.play67card'); if(!card) return;
+    const need=(typeof myGames!=='undefined'?myGames:[]).filter(g=>{ try{ return gameNeedsMe(g); }catch(e){ return false; } }).length;
+    let y=card.querySelector('.ym67');
+    if(need && !y){ card.insertAdjacentHTML('beforeend',`<button type="button" class="btn ym67" onclick="onlineMenu67()">🔔 Your move in ${need} online game${need>1?'s':''}</button>`); }
+    else if(!need && y) y.remove(); };
+  new MutationObserver(fix).observe(document.body,{childList:true,subtree:true});
+})();
 /* ---------- version ---------- */
 VERSION_HISTORY.unshift({v:'0.41', date:'October 2026', notes:[
   'After a normal fight you can take a card OR 1 of every resource.',
@@ -11411,6 +11474,7 @@ VERSION_HISTORY.unshift({v:'0.67', date:'October 2026', notes:[
     'Hero select now shows each hero\'s name: Vaelen, the Current Bound; Lady Eira, Queen of the Sunken Tropics; Umbra, the Devouring Abyss; Castus, the Obsidian Guardian; Hadrik, the Unbroken Forge; Tobias Vane, the Last Second.',
     'Story intro: new paintings for the ruined world and for Vaelen\'s transformation from line mechanic to Electro Hero. The ruined-world scene is now animated. New squirrel paintings for the second scene.',
     'New board-game style art for Vaelen, Hadrik, Umbra, Tobias, Lady Eira and Castus (their old animations are retired).',
+    'Main menu is just the Play panel now: creating, joining and your online games moved into the Duel Online button. The menus got comic dots and action lines.',
     'Main menu: new Elemental Wars title banner, and the menu now opens straight on Play. You pick your hero (with the big portraits) after choosing a mode that needs one.',
     'New menu art: simple banner rows for the Play buttons (Pass & play, Vs the computer, Dungeon, Duel online) and the dungeon menu (Solo, Co-op, Crystal Forge, Achievements, Hero mastery, Bestiary).',
     'Phones: the new layout now stacks into one scrolling column (it used to lock the screen). Enemy art is framed higher so faces are not cut off.',
