@@ -213,3 +213,4 @@ A browser card + dice battler in one HTML file.
 - Enemy art round 2: Tom redrew sheets 1,2,3,7,8 (now en3 n1-n5) + 8 new: sand=sand worm, mimic=dream wolf, thief=void reaper, hollow=junk beast, plague=toxic ghoul, voidrift=galaxy beast, warlord=clockwork wolf, kirin=light stag. Removed m_sand video.
 - Phone fix: @media(max-width:900px) stacks .cxwrap into a scrolling column. Enemy art re-cropped at 1.4:1 with heads kept (en4), object-position 50% 18%.
 - MENU67: comic menu panels from Tom's PLAY/PROGRESSION sheet. PICS.pass/ai/dungeon/online/solo/coop/coopnet/forge + EVPIC.mastery/bestiary return <img class=p67>; Achievements swapped via MutationObserver; live counts overlay the painted counters (.pts). PLAY header inserted above .modetiles.
+- MENU67 swapped to Tom's simplified banner-row menu (menu2): dark .play67 panel with PLAY header in lobby; .mopts gets PROGRESSION header and stacks rows; live counts overlay painted counters.
