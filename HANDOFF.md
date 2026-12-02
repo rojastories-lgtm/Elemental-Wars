@@ -208,3 +208,4 @@ A browser card + dice battler in one HTML file.
 - Story scene 1 now plays VID_B64/VID_WEBM.pano (854x480, no loop, rate 1.12) over the still via a storyArt wrapper.
 - CARD_IMG67 (name -> webp 400x220) + cardArtSvg wrapper: painted art for the 30 electro-deck cards (incl. shared gen cards), keeps burst badge.
 - CARD_IMG67B: painted art for ice/dark/volcanic/steel own cards, cut from Tom's full-card mockups; badge numbers are baked in so no overlay. Time deck art still pending.
+- New creature art for 29 enemies (overwrites IMG[m.img]; tempest moved to m2_tempest so corestone keeps old). Removed old m_ember/m_abyss videos. Unused tiles: mushroom boar, ice hare, ice skeleton deer, fire harpy, nature druid, fire phoenix, water spirit.
