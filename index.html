@@ -11317,6 +11317,37 @@ const EVART67={"spring":"data:image/webp;base64,UklGRuA6AQBXRUJQVlA4INQ6AQAwEQOd
   .lg img.mic67{ width:22px; height:22px; display:inline-block; vertical-align:middle; }
   `; document.head.appendChild(st);
 })();
+
+/* ---------- v0.67: phones: enemies stack one per row (no more squashed cards); wider map that scrolls with you ---------- */
+(function(){
+  const st=document.createElement('style'); st.textContent=`
+  @media (max-width:900px){
+    .cxwrap, .cxwrap.battle{ zoom:1 !important; width:100vw !important; height:100dvh !important; }
+    .cxwrap .cxen .enemyzone{ zoom:1 !important; }
+    .cxwrap .cxen .minions{ display:flex !important; flex-direction:column !important; align-items:center !important; gap:12px !important; }
+    .cxwrap .cxen .minions > .minion.creature{ flex:0 0 auto !important; width:100% !important; max-width:460px !important; display:grid !important;
+      grid-template-columns:minmax(0,46%) minmax(0,1fr) !important; grid-template-rows:auto auto auto auto; column-gap:10px; align-items:start; }
+    .cxwrap .cxen .minions > .minion.creature > .mbody{ grid-column:1 !important; grid-row:1 !important; width:100% !important; height:auto !important; aspect-ratio:1.4/1; }
+    .cxwrap .cxen .minions > .minion.creature > .mname{ grid-column:1 !important; grid-row:2 !important; width:100% !important; font-size:.95rem !important; }
+    .cxwrap .cxen .minions > .minion.creature > .hpbar{ grid-column:1 !important; grid-row:3 !important; width:100% !important; }
+    .cxwrap .cxen .minions > .minion.creature > .mthought{ grid-column:2 !important; grid-row:1 / span 4 !important; width:auto !important; min-width:0 !important; max-width:none !important;
+      margin:0 !important; align-self:center; writing-mode:horizontal-tb !important; font-size:1rem !important; }
+    .cxwrap .cxen .minions > .minion.creature > .mthought .mnext{ writing-mode:horizontal-tb !important; white-space:nowrap; }
+    .cxwrap .cxen .minions > .minion.creature > .weak{ grid-column:1 !important; grid-row:1 !important; align-self:end; justify-self:center; }
+  }
+  .mapscroll{ overflow-x:auto !important; scroll-behavior:smooth; }
+  .mapwrap{ width:1700px !important; min-width:1700px !important; max-width:none !important; aspect-ratio:auto !important; height:clamp(400px, 62vh, 560px) !important;
+    background:none !important; clip-path:none !important; box-shadow:none !important;
+    border-style:solid; border-width:34px 64px; border-image:url("${EVART67.parch}") 70 120 fill / 34px 64px stretch; }
+  `; document.head.appendChild(st);
+  const _fe=fitEnemy67; fitEnemy67=function(){ if(innerWidth<=900){ const ez=document.querySelector('.cxwrap .enemyzone'); if(ez) ez.style.zoom=''; return; } return _fe.apply(this,arguments); };
+  // follow the party: keep the current node about a quarter in from the left; you can still scroll back
+  const seen=new WeakSet();
+  const follow=()=>document.querySelectorAll('.mapscroll').forEach(sc=>{ if(seen.has(sc)) return; const c=sc.querySelector('.mnode.cur'); if(!c) return; seen.add(sc);
+    requestAnimationFrame(()=>{ sc.style.scrollBehavior='auto'; sc.scrollLeft=Math.max(0, c.offsetLeft - sc.clientWidth*0.25); sc.style.scrollBehavior=''; }); });
+  mapAutoScroll=function(){ document.querySelectorAll('.mapscroll').forEach(sc=>seen.delete(sc)); follow(); };
+  new MutationObserver(follow).observe(document.body,{childList:true,subtree:true});
+})();
 /* ---------- version ---------- */
 VERSION_HISTORY.unshift({v:'0.41', date:'October 2026', notes:[
   'After a normal fight you can take a card OR 1 of every resource.',
@@ -11563,6 +11594,7 @@ VERSION_HISTORY.unshift({v:'0.67', date:'October 2026', notes:[
     'Story intro: new paintings for the ruined world and for Vaelen\'s transformation from line mechanic to Electro Hero. The ruined-world scene is now animated. New squirrel paintings for the second scene.',
     'New board-game style art for Vaelen, Hadrik, Umbra, Tobias, Lady Eira and Castus (their old animations are retired).',
     'New art: Tobias\'s whole deck, the four secret heroes (Wind, Gravity, Light, Venom) and Malkorr, the Elemental Overlord.',
+    'Phones: when several enemies are on screen they now stack one per row, each with its plan beside it. The map is wider so the icons have room, and it scrolls along as you go deeper (scroll left to see where you have been).',
     'New painted art for every dungeon event, new map icons and a parchment map.',
     'The four Play buttons animate when you hover over or tap them.',
     'Main menu is one panel: the title banner, the Play menu, then Continue, Check heroes, How to play and Watch the intro along the bottom. Creating, joining and your online games moved into the Duel Online button. The menus got comic dots and action lines.',
