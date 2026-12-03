@@ -221,3 +221,4 @@ A browser card + dice battler in one HTML file.
 - Play buttons animated: Gemini GIFs cropped to strip, loop seam crossfaded (8 frames), 480px h264 mp4 (~60KB each) as blob URLs; video.mv67 placed over the left art via ox per row; hidden for reduced motion.
 - EVART67: painted art for all 32 EVPIC events (square 520px webp), map node icons (mapNodeIcon + legend via mapHTML wrapper), parchment background on .mapwrap (old CSS paper + rune spans hidden).
 - Phone (<=900px) new layout: cxwrap zoom forced to 1, fitEnemy67 skips zoom, enemies stack one per row (art|plan grid). Map: .mapwrap fixed 1700px wide with parchment border-image, auto-follows current node at 25% from left on each open.
+- Animated title banner: Gemini GIF cropped to 3:1 strip, loop crossfaded, 640px mp4 (~190KB) blob video over img.ban67 inside .ban67wrap; loops always, hidden on reduced motion.
