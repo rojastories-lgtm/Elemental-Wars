@@ -11285,7 +11285,11 @@ vidPut=(function(base){ return function(host,k,slot,before){ if(k==='malkorr') r
   @media (prefers-reduced-motion:reduce){ .modetile video.mv67{ display:none; } }`; document.head.appendChild(st);
   const fix=()=>{ document.querySelectorAll('.modetile img.p67').forEach(img=>{ const k=img.dataset.k; if(!V[k]) return; const t=img.closest('.modetile'); if(t.querySelector('video.mv67')) return;
       const p=P[k]; const v=document.createElement('video'); v.className='mv67'; v.muted=true; v.loop=true; v.autoplay=true; v.playsInline=true; v.setAttribute('playsinline',''); v.setAttribute('aria-hidden','true');
-      v.style.cssText=`left:${p[0]}%;top:${p[1]}%;width:${p[2]}%;height:${p[3]}%`; v.src=url(k); v.onplaying=()=>v.classList.add('on'); t.appendChild(v); const pr=v.play(); if(pr&&pr.catch) pr.catch(()=>{}); }); };
+      v.style.cssText=`left:${p[0]}%;top:${p[1]}%;width:${p[2]}%;height:${p[3]}%`; v.autoplay=false; v.preload='auto'; v.src=url(k); t.appendChild(v);
+      const go=()=>{ v.onplaying=()=>v.classList.add('on'); const pr=v.play(); if(pr&&pr.catch) pr.catch(()=>{}); };
+      const stop=()=>{ v.classList.remove('on'); v.onplaying=null; setTimeout(()=>{ if(!v.classList.contains('on')){ v.pause(); try{ v.currentTime=0; }catch(e){} } },400); };
+      t.addEventListener('pointerenter',go); t.addEventListener('pointerleave',stop); t.addEventListener('focus',go); t.addEventListener('blur',stop);
+      t.addEventListener('touchstart',go,{passive:true}); t.addEventListener('touchend',()=>setTimeout(stop,900),{passive:true}); }); };
   new MutationObserver(fix).observe(document.body,{childList:true,subtree:true}); fix();
 })();
 /* ---------- version ---------- */
@@ -11534,7 +11538,7 @@ VERSION_HISTORY.unshift({v:'0.67', date:'October 2026', notes:[
     'Story intro: new paintings for the ruined world and for Vaelen\'s transformation from line mechanic to Electro Hero. The ruined-world scene is now animated. New squirrel paintings for the second scene.',
     'New board-game style art for Vaelen, Hadrik, Umbra, Tobias, Lady Eira and Castus (their old animations are retired).',
     'New art: Tobias\'s whole deck, the four secret heroes (Wind, Gravity, Light, Venom) and Malkorr, the Elemental Overlord.',
-    'The four Play buttons are animated.',
+    'The four Play buttons animate when you hover over or tap them.',
     'Main menu is one panel: the title banner, the Play menu, then Continue, Check heroes, How to play and Watch the intro along the bottom. Creating, joining and your online games moved into the Duel Online button. The menus got comic dots and action lines.',
     'Main menu: new Elemental Wars title banner, and the menu now opens straight on Play. You pick your hero (with the big portraits) after choosing a mode that needs one.',
     'New menu art: simple banner rows for the Play buttons (Pass & play, Vs the computer, Dungeon, Duel online) and the dungeon menu (Solo, Co-op, Crystal Forge, Achievements, Hero mastery, Bestiary).',
