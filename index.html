@@ -11348,6 +11348,10 @@ const EVART67={"spring":"data:image/webp;base64,UklGRuA6AQBXRUJQVlA4INQ6AQAwEQOd
   mapAutoScroll=function(){ document.querySelectorAll('.mapscroll').forEach(sc=>seen.delete(sc)); follow(); };
   new MutationObserver(follow).observe(document.body,{childList:true,subtree:true});
 })();
+
+/* ---------- v0.67: no speed lines over a highlighted menu row (glow + nudge only) ---------- */
+(function(){ const st=document.createElement('style'); st.textContent=`
+.modetile:has(img.p67)::before, .mopt:has(img.p67)::before{ display:none !important; content:none !important; animation:none !important; }`; document.head.appendChild(st); })();
 /* ---------- version ---------- */
 VERSION_HISTORY.unshift({v:'0.41', date:'October 2026', notes:[
   'After a normal fight you can take a card OR 1 of every resource.',
@@ -11597,7 +11601,7 @@ VERSION_HISTORY.unshift({v:'0.67', date:'October 2026', notes:[
     'Phones: when several enemies are on screen they now stack one per row, each with its plan beside it. The map is wider so the icons have room, and it scrolls along as you go deeper (scroll left to see where you have been).',
     'New painted art for every dungeon event, new map icons and a parchment map.',
     'The four Play buttons animate when you hover over or tap them.',
-    'Main menu is one panel: the title banner, the Play menu, then Continue, Check heroes, How to play and Watch the intro along the bottom. Creating, joining and your online games moved into the Duel Online button. The menus got comic dots and action lines.',
+    'Main menu is one panel: the title banner, the Play menu, then Continue, Check heroes, How to play and Watch the intro along the bottom. Creating, joining and your online games moved into the Duel Online button. The menus got comic dots and action lines; highlighted rows glow without lines across them.',
     'Main menu: new Elemental Wars title banner, and the menu now opens straight on Play. You pick your hero (with the big portraits) after choosing a mode that needs one.',
     'New menu art: simple banner rows for the Play buttons (Pass & play, Vs the computer, Dungeon, Duel online) and the dungeon menu (Solo, Co-op, Crystal Forge, Achievements, Hero mastery, Bestiary).',
     'Phones: the new layout now stacks into one scrolling column (it used to lock the screen). Enemy art is framed higher so faces are not cut off.',
