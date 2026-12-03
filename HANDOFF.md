@@ -218,3 +218,4 @@ A browser card + dice battler in one HTML file.
 - Lobby online block hidden (.play67card shows only .play67 + .ym67 your-move strip). onlineMenu67() modal (Duel Online tile, capture click) holds name, create, join by code, your games, open games. Continue card keeps only resume-local. Halftone dots + conic action lines on .play67 and progression .mopts; speed-line hover.
 - CARD_IMG67C: Tobias deck art (square icons centred over blurred sides, 400x220, badge overlay kept). Secret heroes wind/gravity/light/venom card/face/banner replaced. IMG.boss = new Malkorr; malkorr video data removed + vidPut skip.
 - Last five enemies (splitling, ccAnvil/Bastion/Furnace, volt) on new art; every enemy now has new art.
+- Play buttons animated: Gemini GIFs cropped to strip, loop seam crossfaded (8 frames), 480px h264 mp4 (~60KB each) as blob URLs; video.mv67 placed over the left art via ox per row; hidden for reduced motion.
