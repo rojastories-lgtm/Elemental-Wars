@@ -11369,6 +11369,128 @@ const EVART67={"spring":"data:image/webp;base64,UklGRuA6AQBXRUJQVlA4INQ6AQAwEQOd
     v.src=url(); v.onplaying=()=>v.classList.add('on'); w.appendChild(v); const p=v.play(); if(p&&p.catch) p.catch(()=>{}); };
   new MutationObserver(fix).observe(document.body,{childList:true,subtree:true}); fix();
 })();
+/* =====================================================================
+   v0.67: Nightmare Weaver rework. Four toxins and a rat swarm, so she plays nothing like the Volcanic Lord.
+   Poison: hurts every round, never fades.        Wither: each lowers that enemy's hits by 1 (max 3), fades 1 a round.
+   Paralysis: at 3 its next hit fizzles.          Dread: at 3 its next hit strikes one of its allies (or itself).
+   Rats: each round every rat bites a random enemy for 1 Poison; when she is hit, a rat leaps in and blocks 2.
+   ===================================================================== */
+(function(){
+  SECRET_HEROES.venom.role='Nightmare mystic: four toxins (Poison hurts, Wither weakens, Paralysis stops a hit, Dread turns a hit on its allies) and a swarm of plague rats.';
+  ABIL.venom.splice(0, ABIL.venom.length,
+    {n:'Toxic Dart',       cost:['P'],             el:'P', fx:[['dmg',1],['poison',2]], t:'Deal 1 damage. Add 2 Poison.'},
+    {n:'Withering Bite',   cost:['E','E'],         el:'E', fx:[['dmg',2],['wither',2]], t:'Deal 2 damage. Add 2 Wither (its hits deal 1 less per Wither).'},
+    {n:'Paralytic Sting',  cost:['P','E'],         el:'P', fx:[['dmg',1],['para',2]], t:'Deal 1 damage. Add 2 Paralysis (at 3, its next hit fizzles).'},
+    {n:'Whispered Dread',  cost:['F','F'],         el:'F', fx:[['dmg',2],['dread',2]], t:'Deal 2 damage. Add 2 Dread (at 3, its next hit strikes its own ally).'},
+    {n:'Leech Fog',        cost:['W','W'],         el:'W', fx:[['heal',3],['shield',1]], t:'Heal 3. Gain 1 shield.'},
+    {n:'Rat Queen’s Call', cost:['P','W'],         el:'P', fx:[['rats',2],['shield',1]], t:'Summon 2 plague rats. Gain 1 shield.'},
+    {n:'Fever Dream',      cost:['P','P','E'],     el:'P', fx:[['dmg',1],['toxAll',1]], t:'Deal 1 damage. Add 1 of every toxin (Poison, Wither, Paralysis, Dread) to the target.'},
+    {n:'Night Terror',     cost:['P','P','P','P'], el:'P', sig:1, fx:[['dmg',2],['toxDmg',3]], t:'Deal 2 damage, then 3 unblockable damage for every different toxin on the target.'});
+  // cards: rewritten in place so card ids never shift
+  const NEW=[
+    ['Venom Spit','Venom Spit','Action',['P'],0,'Deal 1 damage. Add 2 Poison.',[['dmg',1],['poison',2]],''],
+    ['Plague Rats','Plague Rats','Action',['P','E'],0,'Summon 2 plague rats.',[['rats',2]],''],
+    ['Nightshade','Nightshade','Action',['P','P'],0,'Deal 1 damage. Add 3 Paralysis.',[['dmg',1],['para',3]],''],
+    ['Toxic Cloud','Toxic Cloud','Action',['P','W','W'],0,'Add 1 Poison and 1 Wither to every enemy.',[['poisonAll',1],['witherAll',1]],''],
+    ['Fester','Fester','Action',['P'],0,'Deal 1 damage, then damage equal to the target’s Poison.',[['dmg',1],['poisonBurst']],''],
+    ['Dreamless Sleep','Sleep Powder','Action',['W'],0,'Gain 2 shield. Add 1 Paralysis to the front enemy.',[['shield',2],['para',1]],''],
+    ['Bone Ward','Bone Ward','Action',['P','E'],0,'Gain 3 shield. Summon 1 plague rat.',[['shield',3],['rats',1]],''],
+    ['Leeching Rot','Leeching Rot','Action',['P','W'],0,'Deal 2 damage. Heal 1 for every different toxin on the target (at least 1).',[['dmg',2],['toxHeal',1]],'2'],
+    ['Blight Core','Blight Bloom Core','Passive',['P','P'],4,'At the end of each round, add 1 random toxin to every enemy.',[],''],
+    ['Rot Heart','Dread Heart Core','Passive',['P','P','E'],5,'Paralysis and Dread go off at 2 instead of 3.',[],''],
+    ['Grave Tonic','Rat Nest Core','Passive',['P','E'],3,'At the end of each round, summon 1 plague rat.',[],''],
+    ['Creeping Doom','Haunting','Action',['P','P','F'],0,'Deal 2 damage. Add 3 Dread.',[['dmg',2],['dread',3]],'2'],
+    ['Crypt Whisper','Crypt Whisper','Action',['A','P'],0,'Draw 2 cards.',[['draw',2]],''],
+    ['Nightmare Grasp','Nightmare Grasp','Action',['F','F','P'],0,'Deal 3 damage. Add 2 Wither.',[['dmg',3],['wither',2]],'3'],
+    ['Pandemic','Pandemic','Action',['P','P','P','P'],0,'Add 1 of every toxin (Poison, Wither, Paralysis, Dread) to every enemy.',[['toxAllAll',1]],'']
+  ];
+  NEW.forEach(([old,name,type,cost,hp,text,fx,badge])=>{ const id=CI[old]; if(id==null) return; const c=CARDLIST[id];
+    if(old==='Crypt Whisper'){ CFX[name]=CFX[old]||fx; return; }
+    const art=CARD_ART[old]; if(old!==name){ delete CI[old]; delete CFX[old]; }
+    Object.assign(c,{name,type,cost,hp,text,art:badge?[['burst',0,0,0,badge]]:[]}); CI[name]=id; CFX[name]=fx; if(art) CARD_ART[name]=art; });
+  ['wither','witherAll','para','dread','toxAll','toxAllAll','toxDmg','toxHeal','rats'].forEach(k=>HB_STRIP.add(k));
+})();
+function toxT(S,i){ const E=S.p[2]; return i>=0&&E.cores[i] ? E.cores[i].m : (E.boss?E:null); }
+function toxName(S,i){ const E=S.p[2]; return i>=0&&E.cores[i] ? CARDLIST[E.cores[i].id].name : (E.name||'the boss'); }
+function toxThr(S){ return HS(S).some(i=>S.p[i] && !S.p[i].absent && hasCore(S.p[i],'Dread Heart Core')) ? 2 : 3; }
+function toxKinds(S,i){ const t=toxT(S,i); if(!t) return 0; return (t.poison>0?1:0)+(t.wither>0?1:0)+((t.para>0||t.stun)?1:0)+((t.dread>0||t.mad)?1:0); }
+function addTox(S,i,kind,n){ const t=toxT(S,i); if(!t || n<=0) return; const nm=toxName(S,i);
+  if(kind==='poison'){ addPoison(S,i,n); return; }
+  if(kind==='wither'){ t.wither=Math.min(6,(t.wither||0)+n); updWither(S); return; }
+  const thr=toxThr(S);
+  if(kind==='para'){ t.para=(t.para||0)+n; if(t.para>=thr){ t.para=0; t.stun=1; lg(S,`🕸 ${nm} is PARALYZED: its next hit will fizzle.`); flash(S,`🕸 ${nm} paralyzed!`); } return; }
+  if(kind==='dread'){ t.dread=(t.dread||0)+n; if(t.dread>=thr){ t.dread=0; t.mad=1; lg(S,`👁 ${nm} is gripped by DREAD: its next hit will strike its own side.`); flash(S,`👁 ${nm} maddened!`); } return; }
+}
+function updWither(S){ const E=S.p[2]; if(!E) return; E.cores.forEach(c=>{ if(!c.m) return; const want=-Math.min(3,c.m.wither||0), have=c.m.witPen||0; if(want!==have){ c.m.bonus=(c.m.bonus||0)+(want-have); c.m.witPen=want; } }); }
+function aliveEnemyIdx(S){ const E=S.p[2]; return E.cores.map((c,i)=>i).filter(i=>E.cores[i].m && !E.cores[i].m.optional && E.cores[i].hp>0); }
+function eachEnemy(S,f){ aliveEnemyIdx(S).slice().reverse().forEach(i=>f(i)); const E=S.p[2]; if(E.boss) f(-1); }
+const TOX4=['poison','wither','para','dread'];
+runOp = (function(base){ return function(S,st){ const op=st&&st.op; if(!op) return base(S,st); const k=op[0], seat=st.seat, P=S.p[seat];
+  const mine = S.coop && seat!==2;
+  if(!mine || !['wither','witherAll','para','dread','toxAll','toxAllAll','toxDmg','toxHeal','rats'].includes(k)) return base(S,st);
+  const i=wtIdx(S,st.ctx);
+  switch(k){
+    case 'wither': addTox(S,i,'wither',op[1]); lg(S,`🥀 ${toxName(S,i)} withers (+${op[1]} Wither).`); return;
+    case 'witherAll': eachEnemy(S,j=>addTox(S,j,'wither',op[1])); lg(S,`🥀 Every enemy withers (+${op[1]}).`); return;
+    case 'para': addTox(S,i,'para',op[1]); lg(S,`🕸 +${op[1]} Paralysis on ${toxName(S,i)}.`); return;
+    case 'dread': addTox(S,i,'dread',op[1]); lg(S,`👁 +${op[1]} Dread on ${toxName(S,i)}.`); return;
+    case 'toxAll': TOX4.forEach(t=>addTox(S,i,t,op[1])); lg(S,`🌀 ${toxName(S,i)} is wracked by every toxin.`); flash(S,'🌀 Fever Dream!'); return;
+    case 'toxAllAll': eachEnemy(S,j=>TOX4.forEach(t=>addTox(S,j,t,op[1]))); lg(S,`🌀 Pandemic! Every enemy takes every toxin.`); flash(S,'🌀 PANDEMIC!'); return;
+    case 'toxDmg': { const n=toxKinds(S,i)*op[1]; if(n>0){ if(i>=0) hitCoreUnb(S,i,n,'🌀 Night Terror',seat,'P'); else heroDamage(S,2,n,seat,'🌀 Night Terror','P'); flash(S,`🌀 NIGHT TERROR! ${n} unblockable`); } else lg(S,`🌀 No toxins to feed the terror.`); return; }
+    case 'toxHeal': { const n=Math.max(1,toxKinds(S,i))*op[1]; P.hp=Math.min(maxHp(P),P.hp+n); lg(S,`💚 {${seat}} drinks the rot and heals ${n}.`); return; }
+    case 'rats': { const before=P.rats||0; P.rats=Math.min(5,before+op[1]); lg(S,`🐀 {${seat}} calls ${P.rats-before} plague rat${P.rats-before===1?'':'s'} (${P.rats} in the swarm).`); return; }
+  }
+  return base(S,st); }; })(runOp);
+// enemy hits: Paralysis fizzles them, Dread turns them, Wither weakens them, rats leap in front
+runPacket = (function(base){ return function(S,pk){
+  if(S && S.coop && pk && pk.from===2 && (pk.blk+pk.unb)>0){ const E=S.p[2];
+    let si=E.cores.findIndex(c=>c.m && c.m.uid!=null && c.m.uid===pk.uid && c.hp>0); const src= si>=0 ? E.cores[si].m : (pk.uid==null && E.boss ? E : null); const nm= si>=0 ? CARDLIST[E.cores[si].id].name : E.name;
+    if(src){
+      if(src.stun){ src.stun=0; lg(S,`🕸 ${nm} is paralyzed: ${pk.src||'its attack'} fizzles!`); flash(S,`🕸 ${nm}'s hit fizzles`); return; }
+      if(src===E && src.wither>0){ const cut=Math.min(3,src.wither); const b=Math.min(cut,pk.blk); pk.blk-=b; pk.unb=Math.max(0,pk.unb-(cut-b)); if(pk.blk+pk.unb<=0){ lg(S,`🥀 ${nm} is too withered to hurt anyone.`); return; } }
+      if(src.mad){ src.mad=0; const n=pk.blk+pk.unb; const others=aliveEnemyIdx(S).filter(j=>j!==si); 
+        if(others.length){ const j=others[rnd(others.length)]; lg(S,`👁 Dread! ${nm} lashes out at ${CARDLIST[E.cores[j].id].name} for ${n}.`); flash(S,`👁 ${nm} hits its ally!`); hitCoreUnb(S,j,n,'👁 Dread',null,'P'); }
+        else if(si>=0){ lg(S,`👁 Dread! ${nm} turns on itself for ${n}.`); flash(S,`👁 ${nm} hurts itself!`); hitCoreUnb(S,si,n,'👁 Dread',null,'P'); }
+        else { lg(S,`👁 Dread! ${nm} turns on itself for ${n}.`); flash(S,`👁 ${nm} hurts itself!`); heroDamage(S,2,n,null,'👁 Dread','P'); }
+        try{ coopCheck(S); }catch(e){} return; }
+    }
+    const t=pk.tgt; if(t && t.core<0 && t.seat!=null && t.seat!==2){ const P=S.p[t.seat];
+      if(P && !P.down && P.rats>0){ P.rats--; const b=Math.min(2,pk.blk); pk.blk-=b; pk.unb=Math.max(0,pk.unb-(2-b)); lg(S,`🐀 A plague rat leaps in front of {${t.seat}} and takes 2 (${P.rats} left).`); flash(S,'🐀 A rat takes the hit!'); if(pk.blk+pk.unb<=0) return; } }
+  }
+  return base(S,pk); }; })(runPacket);
+// end of round: rats bite, Wither fades, Blight Bloom and Rat Nest cores
+coopStep = (function(base){ return function(S,st){ const isEnd=st && st.k==='eend'; const r=base(S,st);
+  if(!(isEnd && S.coop && S.status==='playing' && S.fight)) return r;
+  try{ const E=S.p[2];
+    HS(S).forEach(i=>{ const P=S.p[i]; if(!P || P.absent || P.down) return;
+      if(P.rats>0){ const tg=aliveEnemyIdx(S).concat(E.boss?[-1]:[]); if(tg.length){ for(let n=0;n<P.rats;n++) addPoison(S,tg[rnd(tg.length)],1); lg(S,`🐀 {${i}}'s ${P.rats} rat${P.rats===1?'':'s'} bite: +1 Poison each.`); } }
+      if(hasCore(P,'Blight Bloom Core')){ eachEnemy(S,j=>addTox(S,j,TOX4[rnd(4)],1)); lg(S,`🌸 Blight Bloom spreads a toxin to every enemy.`); }
+      if(hasCore(P,'Rat Nest Core')){ P.rats=Math.min(5,(P.rats||0)+1); lg(S,`🐀 A new rat crawls out of the nest (${P.rats}).`); } });
+    E.cores.forEach(c=>{ if(c.m && c.m.wither>0) c.m.wither--; }); if(E.wither>0) E.wither--; updWither(S);
+    coopCheck(S);
+  }catch(e){}
+  return r; }; })(coopStep);
+setupFight = (function(base){ return function(S,spec){ const r=base(S,spec); if(S.coop){ HS(S).forEach(i=>{ const P=S.p[i]; if(P) P.rats=0; }); const E=S.p[2]; if(E){ ['wither','para','stun','dread','mad'].forEach(k=>{ E[k]=0; }); } } return r; }; })(setupFight);
+heroExtraStatus = (function(base){ return function(S,seat){ const out=base(S,seat), P=S.p[seat]; if(!S.coop || !P) return out;
+  if(S.heroes[seat]==='venom' || P.rats>0) out.push(`🐀 Rats ${P.rats||0} · each bites for 1 Poison a round, and blocks 2 when you are hit`);
+  return out; }; })(heroExtraStatus);
+mitBadges = (function(base){ return function(S,c){ let h=base(S,c); if(!c || !c.m) return h; const m=c.m, thr=S&&S.coop?toxThr(S):3, add=[];
+  if(m.wither) add.push(`<span class="mitchip tox wth" title="Wither: its hits deal 1 less per Wither (max 3). Fades by 1 each round.">🥀 Wither ${m.wither}</span>`);
+  if(m.stun) add.push(`<span class="mitchip tox prz on" title="Paralyzed: its next hit fizzles.">🕸 PARALYZED</span>`); else if(m.para) add.push(`<span class="mitchip tox prz" title="Paralysis: at ${thr} its next hit fizzles.">🕸 Paralysis ${m.para}/${thr}</span>`);
+  if(m.mad) add.push(`<span class="mitchip tox drd on" title="Dread: its next hit strikes one of its allies (or itself).">👁 DREAD</span>`); else if(m.dread) add.push(`<span class="mitchip tox drd" title="Dread: at ${thr} its next hit strikes its own side.">👁 Dread ${m.dread}/${thr}</span>`);
+  if(!add.length) return h; return h ? h.replace('<div class="mits">','<div class="mits">'+add.join('')) : `<div class="mits">${add.join('')}</div>`; }; })(mitBadges);
+coopEnemyHTML = (function(base){ return function(S){ let h=base(S); const E=S.p&&S.p[2]; if(!h || !E || !E.boss || !(E.wither||E.para||E.stun||E.dread||E.mad)) return h;
+  const thr=toxThr(S); const chips=[E.wither?`🥀 Wither ${E.wither}`:'', E.stun?'🕸 PARALYZED':(E.para?`🕸 Paralysis ${E.para}/${thr}`:''), E.mad?'👁 DREAD':(E.dread?`👁 Dread ${E.dread}/${thr}`:'')].filter(Boolean).map(t=>`<span>${t}</span>`).join('');
+  if(h.includes('<div class="bossdebuffs">')) return h.replace('<div class="bossdebuffs">','<div class="bossdebuffs">'+chips);
+  return h.replace('<div class="enemyzone">',`<div class="enemyzone"><div class="bossdebuffs">${chips}</div>`); }; })(coopEnemyHTML);
+if(typeof planFx==='function'){ planFx=(function(base){ return function(S,seat,fx,tl){ let v=base(S,seat,fx,tl); if(S&&S.coop) (fx||[]).forEach(o=>{ const k=o[0], n=o[1]||1;
+  if(k==='wither'||k==='para'||k==='dread') v+=1.4*n; else if(k==='witherAll') v+=1.6*n*Math.max(1,aliveEnemyIdx(S).length); else if(k==='toxAll') v+=5; else if(k==='toxAllAll') v+=5*Math.max(1,aliveEnemyIdx(S).length);
+  else if(k==='rats') v+=2.2*n; else if(k==='toxDmg') v+=3*Math.max(1,toxKinds(S,wtIdx(S,null))); else if(k==='toxHeal') v+=1.5; }); return v; }; })(planFx); }
+(function(){ const st=document.createElement('style'); st.textContent=`
+.mitchip.tox{ background:#eef7d6; color:#2c2f22; border-color:#2c2f22; }
+.mitchip.tox.on{ background:#a3c93a; color:#1a1030; font-weight:900; animation:toxpulse 1s ease-in-out infinite; }
+@keyframes toxpulse{ 50%{ box-shadow:0 0 10px 3px rgba(163,201,58,.9); } }`; document.head.appendChild(st); })();
+
 /* ---------- version ---------- */
 VERSION_HISTORY.unshift({v:'0.41', date:'October 2026', notes:[
   'After a normal fight you can take a card OR 1 of every resource.',
@@ -11615,6 +11737,7 @@ VERSION_HISTORY.unshift({v:'0.67', date:'October 2026', notes:[
     'Story intro: new paintings for the ruined world and for Vaelen\'s transformation from line mechanic to Electro Hero. The ruined-world scene is now animated. New squirrel paintings for the second scene.',
     'New board-game style art for Vaelen, Hadrik, Umbra, Tobias, Lady Eira and Castus (their old animations are retired).',
     'New art: Tobias\'s whole deck, the four secret heroes (Wind, Gravity, Light, Venom) and Malkorr, the Elemental Overlord.',
+    'Nightmare Weaver reworked: four toxins (Poison hurts, Wither weakens their hits, Paralysis makes the next hit fizzle, Dread turns the next hit on their allies) and a swarm of plague rats that bite and take hits for her. New abilities and 13 new cards.',
     'Phones: when several enemies are on screen they now stack one per row, each with its plan beside it. The map is wider so the icons have room, and it scrolls along as you go deeper (scroll left to see where you have been).',
     'New painted art for every dungeon event, new map icons and a parchment map.',
     'The Elemental Wars title on the main menu is animated.',
